@@ -6,7 +6,7 @@
   --ink-2: #5d5750;
   --ink-3: #8e877e;
   --line: #e1d9cc;
-  --accent: #d9481c;        /* bermellón, como Genki */
+  --accent: #d9481c;        /* bermellón */
   --accent-ink: #ffffff;
   --accent-soft: #fbe3d9;
   --good: #2f7d4f;
@@ -277,3 +277,4 @@ b.hl { color: var(--accent); font-weight: 800; }
 .kb { display: flex; align-items: center; gap: 12px; background: var(--surface-2); border-radius: 12px; padding: 8px 12px; font-size: 14px; }
 .kb .kc { font-family: var(--jp); font-size: 30px; line-height: 1; color: var(--accent); }
 .kb .cr { font-family: var(--jp-sans); color: var(--ink-3); font-size: 12px; }
+.opt.reading-opt { font-family: var(--jp-sans); font-size: 20px; }

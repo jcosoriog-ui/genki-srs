@@ -5,8 +5,8 @@ v = json.load(open(f'{ROOT}/data/vocabulary.json'))
 k = json.load(open(f'{ROOT}/data/kanji.json'))
 TYPE = {'u-verb': 'u', 'ru-verb': 'ru', 'irregular verb': 'irr'}
 def src(x):
-    if not x['example_ja']: return ''
-    return f"Genki {'I' if x['example_book'] == 1 else 'II'} · L{x['example_lesson']} · p.{x['example_page']}" + (' · OCR' if x['example_from_ocr'] else '')
+    # Sin referencias al libro de origen; solo se avisa si el texto viene de OCR.
+    return 'OCR' if x['example_ja'] and x['example_from_ocr'] else ''
 vocab = []
 for x in v:
     lesson = x['lesson'] or 1  # saludos (G) se estudian con la lección 1
@@ -16,10 +16,10 @@ for x in v:
 kanji = []
 for x in k:
     kanji.append({'i': x['number'], 'c': x['kanji'], 'es': x['meaning_es'], 'en': x['meaning_en'], 'on': x['on_yomi'], 'kun': x['kun_yomi'],
-                  'n': x['strokes'], 'l': x['lesson'], 'p': x['page'], 'b': x['book'],
+                  'n': x['strokes'], 'l': x['lesson'],
                   'cp': [[c['word'], c['reading'], c['meaning_es']] for c in x['compounds']],
                   'x': x['example_ja'], 'xs': src(x)})
 with open(f'{ROOT}/docs/data.js', 'w') as f:
     f.write('// Generado por scripts/build_app_data.py — no editar a mano\n')
-    f.write('window.GENKI_DATA=' + json.dumps({'vocab': vocab, 'kanji': kanji}, ensure_ascii=False, separators=(',', ':')) + ';\n')
+    f.write('window.APP_DATA=' + json.dumps({'vocab': vocab, 'kanji': kanji}, ensure_ascii=False, separators=(',', ':')) + ';\n')
 print('vocab', len(vocab), 'kanji', len(kanji), 'bytes', os.path.getsize(f'{ROOT}/docs/data.js'))

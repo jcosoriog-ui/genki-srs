@@ -1,7 +1,7 @@
 {
-  "name": "Genki SRS — vocabulario y kanji",
-  "short_name": "Genki SRS",
-  "description": "Vocabulario y kanji de Genki I y II con repetición espaciada",
+  "name": "Kotoba SRS — vocabulario y kanji",
+  "short_name": "Kotoba SRS",
+  "description": "Vocabulario y kanji de japonés con repetición espaciada",
   "lang": "es",
   "start_url": "./",
   "scope": "./",

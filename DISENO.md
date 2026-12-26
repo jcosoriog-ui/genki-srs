@@ -43,6 +43,8 @@ Usuario: hispanohablante que estudia con los libros Genki. La interfaz y los sig
 | D10 | Saludos (あいさつ, etiqueta G) se estudian con la L1. Las «Useful Expressions» (277 palabras) quedan **desactivadas por defecto** (se activan en Ajustes) | Incluirlas siempre | En Genki son vocabulario opcional |
 | D11 | Furigana en modo «Auto»: solo sobre los kanji cuya tarjeta de kanji no está en etapa ≥3 | Siempre / nunca | Imita a Genki, que escribe en kanji lo ya estudiado |
 | D12 | Progreso en `localStorage` del teléfono, con exportar/importar JSON | Sincronización en la nube | Simple, sin servidor ni cuentas. Contra: no se sincroniza entre dispositivos (ver pendientes) |
+| D13 | La app **no menciona el libro** en ningún texto visible; se llama «Kotoba SRS». La clave `genki-srs-v1` se conserva para no perder el progreso | Mantener el nombre del libro | Pedido por el usuario el 2026-12-26 por riesgo de copyright. Los datos (oraciones, compuestos, orden) siguen saliendo del libro |
+| D14 | En opción múltiple, los **kanji se preguntan por su lectura en hiragana** (on y kun principales) | Significado en español | Pedido por el usuario el 2026-12-26 |
 
 ## 4. Diseño del SRS
 
@@ -50,9 +52,9 @@ Cada tarjeta guarda `{ s: etapa, due: próximo repaso (ms) | null, reps, lapses,
 
 | Etapa | Nivel | Siguiente repaso tras acertar | Ejercicio |
 |---|---|---|---|
-| 0 | nueva (recién presentada) | 4 h | opción múltiple JP→ES |
-| 1 | Aprendiz | 8 h | opción múltiple JP→ES |
-| 2 | Aprendiz | 1 día | vocabulario: inversa ES→JP (4 opciones); kanji: opción múltiple |
+| 0 | nueva (recién presentada) | 4 h | opción múltiple (vocabulario JP→ES; kanji → lectura) |
+| 1 | Aprendiz | 8 h | igual que la etapa 0 |
+| 2 | Aprendiz | 1 día | vocabulario: inversa ES→JP (4 opciones); kanji: opción múltiple de lectura |
 | 3–4 | Aprendiz | 2 días / 1 semana | recuerdo activo (Otra vez / Bien / Fácil) |
 | 5–6 | Consolidada | 2 semanas / 1 mes | recuerdo activo |
 | 7–8 | Experta | 4 meses / dominada | recuerdo activo |
@@ -84,7 +86,7 @@ genki-app/
 ├── scripts/             extracción desde los PDF + merge_es.py + build_app_data.py
 └── docs/                la app (lo que publica GitHub Pages)
     ├── index.html, styles.css, app.js (≈730 líneas, sin dependencias)
-    ├── data.js          generado: window.GENKI_DATA = { vocab, kanji }
+    ├── data.js          generado: window.APP_DATA = { vocab, kanji }
     ├── sw.js            service worker (offline, stale-while-revalidate). ¡Subir VERSION al publicar!
     └── manifest.webmanifest, icons/
 ```
@@ -132,4 +134,4 @@ Ids de tarjeta: `v` + id de vocabulario, `k` + número de kanji (1–317).
 - **Probar en local:** `python3 -m http.server 8765 --directory docs` y abrir `http://localhost:8765` (en el navegador integrado: config `genki-app` en `~/.claude/launch.json`).
 - **Cambiar datos:** editar `data/es/*.tsv` → `python3 scripts/merge_es.py` → `python3 scripts/build_app_data.py`.
 - **Publicar:** subir `VERSION` en `docs/sw.js` → `git commit` → `git push`. El token de GitHub del usuario está guardado en el llavero de macOS, así que el `git push` funciona sin pedir credenciales.
-- Ver `window.__genki` en la consola del navegador para depurar (estado, sesión actual).
+- Ver `window.__app` en la consola del navegador para depurar (estado, sesión actual).

@@ -1,9 +1,9 @@
-/* Genki SRS — vocabulario y kanji de Genki I y II con repetición espaciada.
+/* Kotoba SRS — vocabulario y kanji de japonés con repetición espaciada.
    Sin dependencias. Estado en localStorage (clave STORE). */
 (() => {
   'use strict';
 
-  const D = window.GENKI_DATA;
+  const D = window.APP_DATA;
   const H = 3600e3, DAY = 24 * H;
   // Intervalo hasta el siguiente repaso según la etapa (índice). Etapa 9 = dominada: sale de la rotación.
   const INTERVALS = [0, 4 * H, 8 * H, 1 * DAY, 2 * DAY, 7 * DAY, 14 * DAY, 30 * DAY, 120 * DAY];
@@ -20,14 +20,29 @@
     { key: 'dom', name: 'Dominada', from: 9, to: 9, c: 'var(--tier-4)' },
   ];
   const LESSONS = {
-    1: ['あたらしいともだち', 'Nuevos amigos'], 2: ['かいもの', 'De compras'], 3: ['デートの約束', 'Quedar para una cita'],
-    4: ['初めてのデート', 'La primera cita'], 5: ['沖縄旅行', 'Viaje a Okinawa'], 6: ['ロバートさんの一日', 'Un día de Robert'],
-    7: ['家族の写真', 'La foto familiar'], 8: ['バーベキュー', 'Barbacoa'], 9: ['かぶき', 'Kabuki'],
-    10: ['冬休みの予定', 'Planes de invierno'], 11: ['休みのあと', 'Después de las vacaciones'], 12: ['病気', 'Enfermo'],
-    13: ['アルバイト探し', 'Buscando trabajo'], 14: ['バレンタインデー', 'San Valentín'], 15: ['長野旅行', 'Viaje a Nagano'],
-    16: ['忘れ物', 'Objetos olvidados'], 17: ['ぐちとうわさ話', 'Quejas y chismes'], 18: ['ジョンさんのアルバイト', 'El trabajo de John'],
-    19: ['出迎え', 'Recibir al jefe'], 20: ['メアリーさんの買い物', 'Las compras de Mary'], 21: ['どろぼう', 'El ladrón'],
-    22: ['日本の教育', 'La educación en Japón'], 23: ['別れ', 'Despedida'],
+    1: 'Nuevos amigos',
+    2: 'De compras',
+    3: 'Quedar para una cita',
+    4: 'La primera cita',
+    5: 'Viaje a Okinawa',
+    6: 'Un día normal',
+    7: 'La foto familiar',
+    8: 'Barbacoa',
+    9: 'Teatro kabuki',
+    10: 'Planes de invierno',
+    11: 'Después de las vacaciones',
+    12: 'Enfermedad',
+    13: 'Buscar trabajo',
+    14: 'San Valentín',
+    15: 'Viaje a Nagano',
+    16: 'Objetos olvidados',
+    17: 'Quejas y rumores',
+    18: 'Trabajo por horas',
+    19: 'Recibir a una visita',
+    20: 'Ir de compras',
+    21: 'Un robo',
+    22: 'La educación en Japón',
+    23: 'Despedida',
   };
   const MAX_LESSON = 23;
 
@@ -151,7 +166,7 @@
     return esc(w.slice(0, a)) + `<ruby>${esc(core)}<rt>${esc(rc)}</rt></ruby>` + esc(w.slice(w.length - b));
   }
   function knownKanji(c) {
-    // Genki escribe con kanji lo que ya se estudió; lo demás lleva furigana.
+    // Se escribe sin furigana lo que ya se estudió; lo demás la lleva.
     const set = new Set();
     D.kanji.forEach((k) => {
       if (stage('k' + k.i) >= 3) set.add(k.c);
@@ -191,12 +206,16 @@
 
   // ---------------------------------------------------------------- opción múltiple
   const parts = (s) => s.toLowerCase().split(/[;；]/).map((x) => x.replace(/\(.*?\)|（.*?）/g, '').trim()).filter(Boolean);
+  // En opción múltiple, los kanji se preguntan por su lectura (hiragana).
+  const readingsOf = (d) => [...d.on, ...d.kun];
+  const readingLabel = (d) => [...new Set([d.on[0], d.kun[0]].filter(Boolean))].join('・');
   function distractors(c, n = 3, reverse = false) {
-    const mine = new Set(parts(c.d.es));
+    const mine = new Set(c.kind === 'k' ? readingsOf(c.d) : parts(c.d.es));
+    const textOf = (o) => (reverse ? plainJP(o) : o.kind === 'k' ? readingLabel(o.d) : o.d.es);
     const U = Math.max(c.l, ...selLessons(), 1);
     const cands = CARDS.filter((o) => {
       if (o.kind !== c.kind || o.id === c.id || !isActive(o)) return false;
-      if (parts(o.d.es).some((p) => mine.has(p))) return false;
+      if ((o.kind === 'k' ? readingsOf(o.d) : parts(o.d.es)).some((p) => mine.has(p))) return false;
       if (reverse && plainJP(o) === plainJP(c)) return false;
       return true;
     }).map((o) => {
@@ -207,9 +226,9 @@
       if (c.kind === 'v' && /[.!?]$/.test(c.d.en) === /[.!?]$/.test(o.d.en)) score -= 3;   // expresiones con expresiones
       return { o, score };
     }).sort((a, b) => a.score - b.score);
-    const out = [], seenTxt = new Set([reverse ? plainJP(c) : c.d.es]);
+    const out = [], seenTxt = new Set([textOf(c)]);
     for (const { o } of cands) {
-      const txt = reverse ? plainJP(o) : o.d.es;
+      const txt = textOf(o);
       if (seenTxt.has(txt)) continue;
       seenTxt.add(txt); out.push(o);
       if (out.length >= n) break;
@@ -279,7 +298,7 @@
     if (mode === 'mc' || mode === 'mcr') options = shuffle([c, ...distractors(c, 3, mode === 'mcr')]);
     S.cur = { item, c, phase: 'q', mode, options, picked: null };
     renderQuiz();
-    if (state.settings.autoplay && mode !== 'mcr') speak(speechOf(c));
+    if (state.settings.autoplay && mode !== 'mcr' && !(mode === 'mc' && c.kind === 'k')) speak(speechOf(c));
   }
   function gradeCard(item, result) {
     const c = BY_ID[item.id];
@@ -337,7 +356,7 @@
   }
   function exampleHTML(d, target) {
     if (!d.x) return '';
-    return `<div class="ex"><div class="ex-label">Oración del libro</div><div class="jp">${hl(d.x, target)}</div><div class="src">${esc(d.xs)}</div></div>`;
+    return `<div class="ex"><div class="ex-label">Oración de ejemplo</div><div class="jp">${hl(d.x, target)}</div>${d.xs ? `<div class="src">${esc(d.xs)}</div>` : ''}</div>`;
   }
   const TYPE_LABEL = { u: 'verbo -u', ru: 'verbo -ru', irr: 'verbo irregular' };
   function kanjiExamplesHTML(d) {
@@ -346,9 +365,9 @@
     const voc = (VOCAB_BY_KANJI[d.c] || []).filter((v) => !inTable.has(v.w) && (!v.e || state.settings.useful));
     const MAXV = 8;
     const vhtml = voc.slice(0, MAXV).map((v) => `<div><span class="cw">${hl(v.w, d.c)}</span><span class="cr">${esc(v.r)}</span><span class="ce">${esc(v.es)} <span class="lnum">L${v.l}</span></span></div>`).join('');
-    return `<div class="sec-label">Ejemplos del libro (tabla de kanji)</div>
+    return `<div class="sec-label">Palabras de ejemplo</div>
       <div class="compounds">${cps}</div>
-      ${voc.length ? `<div class="sec-label">En tu vocabulario de Genki</div><div class="compounds">${vhtml}</div>${voc.length > MAXV ? `<div class="muted small" style="margin-top:4px">y ${voc.length - MAXV} palabras más</div>` : ''}` : ''}`;
+      ${voc.length ? `<div class="sec-label">En tu vocabulario</div><div class="compounds">${vhtml}</div>${voc.length > MAXV ? `<div class="muted small" style="margin-top:4px">y ${voc.length - MAXV} palabras más</div>` : ''}` : ''}`;
   }
   function kanjiBreakdownHTML(d) {
     const ks = [...new Set([...(d.w || '')])].map((ch) => KANJI_BY_CHAR[ch]).filter(Boolean);
@@ -360,7 +379,7 @@
     if (c.kind === 'k') {
       return `<div class="answer">
         <div class="meaning">${esc(d.es)}</div>
-        <div class="en">${esc(d.en)} · ${d.n} trazos · Genki ${d.b === 1 ? 'I' : 'II'} p.${d.p}</div>
+        <div class="en">${esc(d.en)} · ${d.n} trazos</div>
         <dl class="readings">
           ${d.on.length ? `<dt>On</dt><dd>${esc(d.on.join('、'))}</dd>` : ''}
           ${d.kun.length ? `<dt>Kun</dt><dd>${esc(d.kun.join('、'))}</dd>` : ''}
@@ -402,7 +421,7 @@
     if (mode === 'mc' || mode === 'mcr') {
       const prompt = mode === 'mcr'
         ? `<div class="hint">¿Cómo se dice en japonés?</div><div class="prompt es">${esc(c.d.es)}</div>`
-        : `<div class="hint">${c.kind === 'k' ? '¿Qué significa este kanji?' : '¿Qué significa?'}</div><div class="prompt ${f.cls}">${f.html}</div>`;
+        : `<div class="hint">${c.kind === 'k' ? '¿Cómo se lee este kanji?' : '¿Qué significa?'}</div><div class="prompt ${f.cls}">${f.html}</div>`;
       const opts = options.map((o, i) => {
         let cls = 'opt';
         if (phase === 'a') { if (o.id === c.id) cls += ' right'; else if (i === picked) cls += ' wrong'; else cls += ' dim'; }
@@ -411,7 +430,8 @@
           const label = o.kind === 'v' && o.d.w && showFuri(o) ? furi(o.d.w, o.d.r) : esc(plainJP(o));
           return `<button class="${cls} jp" data-opt="${i}" ${phase === 'a' ? 'disabled' : ''}>${label}${phase === 'a' ? rd : ''}</button>`;
         }
-        return `<button class="${cls}" data-opt="${i}" ${phase === 'a' ? 'disabled' : ''}>${esc(o.d.es)}</button>`;
+        const jp = o.kind === 'k';
+        return `<button class="${cls}${jp ? ' reading-opt' : ''}" data-opt="${i}" ${phase === 'a' ? 'disabled' : ''}>${esc(jp ? readingLabel(o.d) : o.d.es)}</button>`;
       }).join('');
       const ok = phase === 'a' && options[picked].id === c.id;
       body = `<div class="flash fade-in">${kindPill(c)}${lessonPill(c)}${prompt}
@@ -423,7 +443,7 @@
     } else {
       const practice = item.practice && !item.relearn;
       body = `<div class="flash fade-in">${kindPill(c)}${lessonPill(c)}
-          <div class="hint">Piensa el significado${c.kind === 'v' && c.d.w ? ' y la lectura' : ''}</div>
+          <div class="hint">Piensa el significado${c.kind === 'k' || c.d.w ? ' y la lectura' : ''}</div>
           <div class="prompt ${f.cls}">${f.html}</div>
           ${phase === 'a' ? speakBtn + answerHTML(c) : ''}
           ${practiceNote()}
@@ -490,9 +510,9 @@
     const sug = suggestedLesson();
     return `<div class="card picker">
       <div class="seg" role="tablist">${Object.entries(TYPES).map(([k, t]) => `<button class="${type === k ? 'on' : ''}" data-type="${k}">${t}</button>`).join('')}</div>
-      <div class="chips-head"><span>Genki I</span><span class="muted small">${type === 'kanji' ? 'los kanji empiezan en la L3' : ''}</span></div>
+      <div class="chips-head"><span>Nivel 1</span><span class="muted small">${type === 'kanji' ? 'los kanji empiezan en la L3' : ''}</span></div>
       <div class="chips">${range(1, 12).map(chip).join('')}</div>
-      <div class="chips-head"><span>Genki II</span></div>
+      <div class="chips-head"><span>Nivel 2</span></div>
       <div class="chips">${range(13, MAX_LESSON).map(chip).join('')}</div>
       <div class="quick">
         <button data-act="sel-suggested">Sugerida (L${sug})</button>
@@ -520,7 +540,7 @@
     const selText = lessons.length ? `${TYPES[state.study.type]} · ${lessons.length === 1 ? `lección ${lessons[0]}` : `lecciones ${compactLessons(lessons)}`}` : 'Elige al menos una lección';
     $app.innerHTML = `<div class="fade-in">
       <p class="muted small" style="margin:0">${new Date().toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-      <h1>げんき <span class="muted" style="font-weight:600">SRS</span></h1>
+      <h1>ことば <span class="muted" style="font-weight:600">SRS</span></h1>
       ${ios ? `<div class="card small"><b>Instálala en tu iPhone:</b> toca <b>Compartir</b> ⬆︎ y luego <b>Añadir a pantalla de inicio</b>. Así funciona sin conexión, como una app.</div>` : ''}
       ${!state.settings.introSeen ? `<div class="card small">
           <b>Cómo funciona.</b> Elige qué estudiar (vocabulario, kanji o ambos) y de qué lecciones. Primero repasas lo que te toca y luego aprendes tarjetas nuevas, sin límite: sigue hasta que pulses <b>Terminar</b>.
@@ -539,8 +559,8 @@
       ${dueOther > 0 ? `<p class="center small" style="margin-top:-6px">Tienes <b>${dueOther}</b> repasos pendientes en otras lecciones · <button class="link" data-act="sel-due">incluirlas</button></p>` : ''}
       <h2>Lección sugerida</h2>
       <div class="card">
-        <div class="lesson-now"><b>Lección ${sug} · <span class="jp">${esc(LESSONS[sug][0])}</span></b><span class="muted small">${Math.round(p.ratio * 100)}%</span></div>
-        <div class="muted small" style="margin-bottom:8px">${esc(LESSONS[sug][1])} · Genki ${sug <= 12 ? 'I' : 'II'}</div>
+        <div class="lesson-now"><b>Lección ${sug}</b><span class="muted small">${Math.round(p.ratio * 100)}%</span></div>
+        <div class="muted small" style="margin-bottom:8px">${esc(LESSONS[sug])} · Nivel ${sug <= 12 ? 1 : 2}</div>
         <div class="progress"><i style="width:${Math.min(100, (p.learned / Math.max(1, target)) * 100)}%"></i></div>
         <div class="muted small" style="margin-top:8px">${p.learned} de ${target} consolidadas para sugerirte la lección ${Math.min(MAX_LESSON, sug + 1)} · ${p.seen}/${p.total} vistas</div>
       </div>
@@ -577,16 +597,16 @@
       return `<button class="lesson-row" data-lesson="${L}">
         <div class="lesson-num">${L}</div>
         <div class="grow">
-          <div class="title"><span class="jp">${esc(LESSONS[L][0])}</span>${L === sug ? ' <span class="pill accent">sugerida</span>' : ''}</div>
-          <div class="meta">${esc(LESSONS[L][1])} · ${s.v} palabras${s.k ? ` · ${s.k} kanji` : ''}</div>
+          <div class="title">${esc(LESSONS[L])}${L === sug ? ' <span class="pill accent">sugerida</span>' : ''}</div>
+          <div class="meta">${s.v} palabras${s.k ? ` · ${s.k} kanji` : ''}</div>
           <div class="progress"><i style="width:${s.p.ratio * 100}%"></i></div>
         </div>
       </button>`;
     };
     let html = `<div class="fade-in"><h1>Lecciones</h1><p class="sub">Todas están abiertas. La barra muestra cuánto tienes consolidado; la app te sugiere seguir en orden.</p>`;
-    html += `<h2 class="book-head">Genki I</h2>`;
+    html += `<h2 class="book-head">Nivel 1</h2>`;
     for (let L = 1; L <= 12; L++) html += row(L);
-    html += `<h2 class="book-head">Genki II</h2>`;
+    html += `<h2 class="book-head">Nivel 2</h2>`;
     for (let L = 13; L <= MAX_LESSON; L++) html += row(L);
     $app.innerHTML = html + '</div>';
   }
@@ -598,8 +618,8 @@
     const p = lessonProgress(L);
     $app.innerHTML = `<div class="fade-in">
       <button class="btn ghost" data-act="back" style="width:auto;padding-left:0">‹ Lecciones</button>
-      <h1>Lección ${L} <span class="jp">${esc(LESSONS[L][0])}</span></h1>
-      <p class="sub">${esc(LESSONS[L][1])} · ${p.learned}/${p.total} consolidadas</p>
+      <h1>Lección ${L}</h1>
+      <p class="sub">${esc(LESSONS[L])} · ${p.learned}/${p.total} consolidadas</p>
       ${tierBar(cs.map((c) => c.id))}
       <div class="row" style="margin-top:14px">
         <button class="btn" data-act="study-lesson" data-l="${L}" data-t="vocab">Estudiar vocabulario</button>
@@ -621,7 +641,7 @@
       <div class="card">
         <div class="set-row"><div><label>Furigana</label><div class="desc">"Auto": sólo sobre kanji que aún no has consolidado</div></div>
           ${sel('furigana', [['auto', 'Auto'], ['always', 'Siempre'], ['never', 'Nunca']], s.furigana)}</div>
-        <div class="set-row"><div><label>Expresiones útiles</label><div class="desc">Vocabulario extra de las secciones "Useful Expressions" (277 palabras)</div></div>${sw('useful', s.useful)}</div>
+        <div class="set-row"><div><label>Expresiones útiles</label><div class="desc">Vocabulario extra opcional (277 palabras)</div></div>${sw('useful', s.useful)}</div>
         <div class="set-row"><div><label>Audio automático</label><div class="desc">Pronuncia cada tarjeta al mostrarla</div></div>${sw('autoplay', s.autoplay)}</div>
       </div>
       <h2>Copia de seguridad</h2>
@@ -631,7 +651,7 @@
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <div style="margin-top:10px"><button class="btn ghost" data-act="reset" style="color:var(--bad)">Borrar todo el progreso</button></div>
       </div>
-      <p class="small muted center">Datos: Genki I y II (3.ª ed.) · 1.774 palabras · 317 kanji</p>
+      <p class="small muted center">1.774 palabras · 317 kanji</p>
     </div>`;
   }
 
@@ -658,7 +678,7 @@
       gradeCard(S.cur.item, ok ? 'good' : 'wrong');
       renderQuiz();
       if (navigator.vibrate) navigator.vibrate(ok ? 10 : [30, 40, 30]);
-      if (state.settings.autoplay && S.cur.mode === 'mcr') speak(speechOf(S.cur.c));
+      if (state.settings.autoplay && (S.cur.mode === 'mcr' || S.cur.c.kind === 'k')) speak(speechOf(S.cur.c));
       return;
     }
     if (t.dataset.grade && S) { gradeCard(S.cur.item, t.dataset.grade); S.i++; window.scrollTo(0, 0); return next(); }
@@ -697,7 +717,7 @@
   function exportData() {
     const blob = new Blob([JSON.stringify(state)], { type: 'application/json' });
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = `genki-srs-${dayKey()}.json`;
+    a.href = URL.createObjectURL(blob); a.download = `kotoba-srs-${dayKey()}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
@@ -725,5 +745,5 @@
   }
   initSelection();
   render();
-  window.__genki = { state: () => state, cur: () => S && S.cur, sess: () => S, CARDS, selDue, selNew, suggestedLesson }; // para depuración
+  window.__app = { state: () => state, cur: () => S && S.cur, sess: () => S, CARDS, selDue, selNew, suggestedLesson }; // para depuración
 })();

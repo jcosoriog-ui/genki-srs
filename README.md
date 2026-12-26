@@ -1,6 +1,6 @@
-# Genki SRS
+# Kotoba SRS
 
-App web (PWA) para estudiar el vocabulario y los kanji de **Genki I y II** con repetición espaciada. Funciona sin conexión y se instala en el iPhone desde Safari.
+App web (PWA) para estudiar vocabulario y kanji de japonés con repetición espaciada. Funciona sin conexión y se instala en el iPhone desde Safari.
 
 ## Publicar en GitHub Pages (una sola vez)
 
@@ -9,7 +9,7 @@ App web (PWA) para estudiar el vocabulario y los kanji de **Genki I y II** con r
    ```bash
    git init -b main
    git add .
-   git commit -m "Genki SRS"
+   git commit -m "Kotoba SRS"
    git remote add origin https://github.com/TU_USUARIO/genki-srs.git
    git push -u origin main
    ```
