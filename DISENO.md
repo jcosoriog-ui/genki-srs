@@ -45,6 +45,7 @@ Usuario: hispanohablante que estudia con los libros Genki. La interfaz y los sig
 | D12 | Progreso en `localStorage` del teléfono, con exportar/importar JSON | Sincronización en la nube | Simple, sin servidor ni cuentas. Contra: no se sincroniza entre dispositivos (ver pendientes) |
 | D13 | La app **no menciona el libro** en ningún texto visible; se llama «Kotoba SRS». La clave `genki-srs-v1` se conserva para no perder el progreso | Mantener el nombre del libro | Pedido por el usuario el 2026-12-26 por riesgo de copyright. Los datos (oraciones, compuestos, orden) siguen saliendo del libro |
 | D14 | En opción múltiple, los **kanji se preguntan por su lectura en hiragana** (on y kun principales) | Significado en español | Pedido por el usuario el 2026-12-26 |
+| D15 | Tras responder en opción múltiple, un **panel fijo abajo** muestra veredicto, lectura y significado; el detalle se abre con «Ver ejemplos / Ver detalles». **Al acertar avanza solo** (1,2 s); al fallar espera a «Continuar» | Mostrar todo el detalle bajo las opciones | Obligaba a hacer scroll y cortaba el flujo (usuario, 2026-12-26) |
 
 ## 4. Diseño del SRS
 

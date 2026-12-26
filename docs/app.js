@@ -11,6 +11,7 @@
   const LEARNED = 5;          // etapa a partir de la cual una tarjeta cuenta como "aprendida"
   const SUGGEST_RATIO = 0.8;  // % consolidado de una lección para sugerir pasar a la siguiente
   const CHUNK = 5;            // tarjetas nuevas que se presentan juntas antes de evaluarlas
+  const ADVANCE_MS = 1200;   // al acertar en opción múltiple, pasa sola a la siguiente
   const PRACTICE_CHUNK = 10;  // tarjetas por bloque de práctica extra cuando no quedan repasos ni nuevas
   const STORE = 'genki-srs-v1';
   const TIERS = [
@@ -240,6 +241,13 @@
   // La sesión no tiene límite: primero repasos pendientes de la selección, luego bloques de
   // tarjetas nuevas y, cuando ya no quedan, práctica extra. Termina cuando el estudiante sale.
   let S = null;
+  let advanceTimer = null;
+  const stopAdvance = () => { clearTimeout(advanceTimer); advanceTimer = null; };
+  function advance() {
+    stopAdvance();
+    if (!S) return;
+    S.i++; window.scrollTo(0, 0); next();
+  }
   function modeFor(c, relearn) {
     const s = Math.max(0, stage(c.id));
     if (relearn || s <= 1) return 'mc';
@@ -279,10 +287,13 @@
     next();
   }
   function endSession() {
+    stopAdvance();
     document.body.classList.remove('in-session');
     S = null; render();
   }
   function next() {
+    stopAdvance();
+    $app.style.paddingBottom = '';
     if (S.i >= S.queue.length && !refill()) return renderSummary();
     const item = S.queue[S.i];
     const c = BY_ID[item.id];
@@ -414,6 +425,29 @@
       </div>
       <div class="bottom-actions"><button class="btn" data-act="intro-ok">Entendido</button></div>`;
   }
+  // Panel inferior tras responder en opción múltiple: resumen y, a petición, el detalle.
+  function sheetHTML(c, ok) {
+    const d = c.d;
+    const reading = c.kind === 'k' ? readingLabel(d) : (d.w ? d.r : '');
+    return `<div class="sheet ${ok ? 'ok' : 'ko'}">
+      <div class="sheet-head"><span class="verdict ${ok ? 'ok' : 'ko'}">${ok ? '¡Correcto!' : 'Incorrecto — volverá a salir'}</span>${speakBtn}</div>
+      <div class="sheet-line"><span class="sheet-jp">${esc(plainJP(c))}</span>${reading ? `<span class="jp">${esc(reading)}</span>` : ''}<b>${esc(d.es)}</b></div>
+      <div class="sheet-detail" hidden>${answerHTML(c)}</div>
+      <div class="row">
+        <button class="btn secondary" data-act="details">${c.kind === 'k' ? 'Ver ejemplos' : 'Ver detalles'}</button>
+        <button class="btn" data-act="continue">Continuar</button>
+      </div>
+      ${ok ? `<i class="sheet-timer" style="animation-duration:${ADVANCE_MS}ms"></i>` : ''}
+    </div>`;
+  }
+  // Deja la opción correcta y la elegida por encima del panel en pantallas pequeñas.
+  function fitSheet() {
+    const sheet = $app.querySelector('.sheet');
+    const h = sheet.offsetHeight;
+    $app.style.paddingBottom = `${h + 16}px`;
+    const hidden = Math.max(0, ...[...$app.querySelectorAll('.opt.right,.opt.wrong')].map((o) => o.getBoundingClientRect().bottom - (window.innerHeight - h - 8)));
+    if (hidden) window.scrollBy(0, hidden);
+  }
   function renderQuiz() {
     const { c, mode, options, phase, picked, item } = S.cur;
     const f = frontHTML(c);
@@ -433,13 +467,12 @@
         const jp = o.kind === 'k';
         return `<button class="${cls}${jp ? ' reading-opt' : ''}" data-opt="${i}" ${phase === 'a' ? 'disabled' : ''}>${esc(jp ? readingLabel(o.d) : o.d.es)}</button>`;
       }).join('');
-      const ok = phase === 'a' && options[picked].id === c.id;
-      body = `<div class="flash fade-in">${kindPill(c)}${lessonPill(c)}${prompt}
-          ${phase === 'a' ? `${mode === 'mcr' ? `<div class="prompt ${f.cls}" style="margin-top:4px">${f.html}</div>` : ''}${speakBtn}` : ''}
-          ${phase === 'a' ? `<div class="answer"><div class="verdict ${ok ? 'ok' : 'ko'}">${ok ? '¡Correcto!' : 'Incorrecto — volverá a salir'}</div></div>${answerHTML(c)}` : ''}
-          ${practiceNote()}
+      const done = phase === 'a';
+      body = `<div class="flash ${done ? 'compact' : 'fade-in'}">${kindPill(c)}${lessonPill(c)}${prompt}
+          ${done ? '' : practiceNote()}
         </div>
-        ${phase === 'q' ? `<div class="options">${opts}</div>` : `<div class="options">${opts}</div><div class="bottom-actions"><button class="btn" data-act="continue">Continuar</button></div>`}`;
+        <div class="options ${done ? 'compact' : ''}">${opts}</div>
+        ${done ? sheetHTML(c, options[picked].id === c.id) : ''}`;
     } else {
       const practice = item.practice && !item.relearn;
       body = `<div class="flash fade-in">${kindPill(c)}${lessonPill(c)}
@@ -461,7 +494,9 @@
                 <button class="g-easy" data-grade="easy">Fácil<small>${nextLabel(c, 2)}</small></button>
               </div>`}`;
     }
+    $app.style.paddingBottom = '';
     $app.innerHTML = topBar() + body;
+    if ($app.querySelector('.sheet')) fitSheet();
   }
   function renderSummary() {
     if (!S.answered && !S.newCount) return endSession();
@@ -677,6 +712,7 @@
       S.cur.picked = i; S.cur.phase = 'a';
       gradeCard(S.cur.item, ok ? 'good' : 'wrong');
       renderQuiz();
+      if (ok) advanceTimer = setTimeout(advance, ADVANCE_MS);
       if (navigator.vibrate) navigator.vibrate(ok ? 10 : [30, 40, 30]);
       if (state.settings.autoplay && (S.cur.mode === 'mcr' || S.cur.c.kind === 'k')) speak(speechOf(S.cur.c));
       return;
@@ -691,10 +727,19 @@
       case 'sel-all': setLessons(Array.from({ length: MAX_LESSON }, (_, i) => i + 1)); rerenderKeepScroll(); break;
       case 'sel-none': setLessons([]); rerenderKeepScroll(); break;
       case 'sel-due': setLessons(state.study.lessons.concat(dueCards().filter((c) => typeOk(c)).map((c) => c.l))); rerenderKeepScroll(); break;
-      case 'quit': if (S && (S.answered || S.newCount)) renderSummary(); else endSession(); break;
-      case 'intro-ok': case 'continue': S.i++; window.scrollTo(0, 0); next(); break;
+      case 'quit': stopAdvance(); $app.style.paddingBottom = ''; if (S && (S.answered || S.newCount)) renderSummary(); else endSession(); break;
+      case 'intro-ok': case 'continue': advance(); break;
+      case 'details': {
+        stopAdvance();                          // mirar el detalle detiene el avance
+        const sheet = t.closest('.sheet');
+        sheet.classList.add('open');
+        sheet.querySelector('.sheet-timer')?.remove();
+        sheet.querySelector('.sheet-detail').hidden = false;
+        t.hidden = true;
+        break;
+      }
       case 'reveal': S.cur.phase = 'a'; renderQuiz(); if (state.settings.autoplay) speak(speechOf(S.cur.c)); break;
-      case 'speak': speak(speechOf(S.cur.c)); break;
+      case 'speak': stopAdvance(); $app.querySelector('.sheet-timer')?.remove(); speak(speechOf(S.cur.c)); break;
       case 'done': endSession(); window.scrollTo(0, 0); break;
       case 'back': view.lesson = null; render(); window.scrollTo(0, 0); break;
       case 'intro-dismiss': state.settings.introSeen = true; save(); rerenderKeepScroll(); break;

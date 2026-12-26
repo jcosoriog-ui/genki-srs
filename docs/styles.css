@@ -278,3 +278,33 @@ b.hl { color: var(--accent); font-weight: 800; }
 .kb .kc { font-family: var(--jp); font-size: 30px; line-height: 1; color: var(--accent); }
 .kb .cr { font-family: var(--jp-sans); color: var(--ink-3); font-size: 12px; }
 .opt.reading-opt { font-family: var(--jp-sans); font-size: 20px; }
+
+/* ---------- respuesta en opción múltiple */
+.flash.compact { padding: 12px 18px; }
+.flash.compact .hint { display: none; }
+.flash.compact .prompt { margin: 0 56px; line-height: 1.5; font-size: 30px; }
+.flash.compact .prompt.kanji-big { font-size: 60px; line-height: 1.15; }
+.flash.compact .prompt.es { font-size: 20px; }
+.options.compact { gap: 8px; margin-top: 10px; }
+.options.compact .opt { min-height: 46px; padding-top: 7px; padding-bottom: 7px; }
+.options.compact .opt .rd { display: inline; margin-left: 8px; }
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; margin: 0 auto; max-width: 560px;
+  display: flex; flex-direction: column; gap: 10px; max-height: 86vh; overflow: hidden;
+  padding: 12px 16px calc(env(safe-area-inset-bottom) + 14px);
+  border-radius: 20px 20px 0 0; background: var(--good-soft); box-shadow: 0 -4px 20px rgba(0, 0, 0, .12);
+}
+.sheet.ko { background: var(--bad-soft); }
+.sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.sheet-head .verdict { margin: 0; font-size: 17px; }
+.sheet-head .speak { flex: none; background: var(--surface); }
+.sheet-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.sheet-jp { font-family: var(--jp-sans); font-size: 24px; }
+.sheet > .row { flex: none; }
+.sheet-detail { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; min-height: 0; background: var(--surface); border-radius: 14px; padding: 0 14px 14px; }
+.sheet-detail[hidden] { display: none; }
+.sheet-timer { position: absolute; left: 0; top: 0; height: 3px; width: 100%; background: var(--good); transform-origin: left; animation: shrink linear forwards; }
+@keyframes shrink { to { transform: scaleX(0); } }
+.flash.compact .prompt:not(.kanji-big) { margin: 26px 0 0; }
+.sheet .btn[hidden] { display: none; }
+.sheet-head .verdict { font-size: 15px; }
