@@ -308,3 +308,8 @@ b.hl { color: var(--accent); font-weight: 800; }
 .flash.compact .prompt:not(.kanji-big) { margin: 26px 0 0; }
 .sheet .btn[hidden] { display: none; }
 .sheet-head .verdict { font-size: 15px; }
+.sheet.plain { background: var(--surface-2); }
+.sheet.plain .sheet-detail + .btn, .sheet.plain .grade { flex: none; }
+.sheet.plain .btn.secondary { background: var(--surface); min-height: 44px; }
+.sheet .grade { margin: 0; }
+.sheet .g-easy { background: var(--surface); }

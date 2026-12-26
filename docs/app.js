@@ -425,19 +425,40 @@
       </div>
       <div class="bottom-actions"><button class="btn" data-act="intro-ok">Entendido</button></div>`;
   }
-  // Panel inferior tras responder en opción múltiple: resumen y, a petición, el detalle.
-  function sheetHTML(c, ok) {
+  // Panel inferior con la respuesta: resumen, detalle a petición y acciones.
+  const summaryHTML = (c) => {
     const d = c.d;
     const reading = c.kind === 'k' ? readingLabel(d) : (d.w ? d.r : '');
+    return `<div class="sheet-line"><span class="sheet-jp">${esc(plainJP(c))}</span>${reading ? `<span class="jp">${esc(reading)}</span>` : ''}<b>${esc(d.es)}</b></div>
+      <div class="sheet-detail" hidden>${answerHTML(c)}</div>`;
+  };
+  const detailsBtn = (c) => `<button class="btn secondary" data-act="details">${c.kind === 'k' ? 'Ver ejemplos' : 'Ver detalles'}</button>`;
+  // Opción múltiple: veredicto y «Continuar» (al acertar avanza solo).
+  function sheetHTML(c, ok) {
     return `<div class="sheet ${ok ? 'ok' : 'ko'}">
       <div class="sheet-head"><span class="verdict ${ok ? 'ok' : 'ko'}">${ok ? '¡Correcto!' : 'Incorrecto — volverá a salir'}</span>${speakBtn}</div>
-      <div class="sheet-line"><span class="sheet-jp">${esc(plainJP(c))}</span>${reading ? `<span class="jp">${esc(reading)}</span>` : ''}<b>${esc(d.es)}</b></div>
-      <div class="sheet-detail" hidden>${answerHTML(c)}</div>
-      <div class="row">
-        <button class="btn secondary" data-act="details">${c.kind === 'k' ? 'Ver ejemplos' : 'Ver detalles'}</button>
-        <button class="btn" data-act="continue">Continuar</button>
-      </div>
+      ${summaryHTML(c)}
+      <div class="row">${detailsBtn(c)}<button class="btn" data-act="continue">Continuar</button></div>
       ${ok ? `<i class="sheet-timer" style="animation-duration:${ADVANCE_MS}ms"></i>` : ''}
+    </div>`;
+  }
+  // Recuerdo activo: la autoevaluación queda siempre a mano.
+  function recallSheetHTML(c, practice) {
+    const grades = practice
+      ? `<div class="grade two">
+          <button class="g-again" data-grade="wrong">Otra vez<small>no la sabía</small></button>
+          <button class="g-good" data-grade="good">La sabía<small>sin cambios</small></button>
+        </div>`
+      : `<div class="grade">
+          <button class="g-again" data-grade="wrong">Otra vez<small>no la sabía</small></button>
+          <button class="g-good" data-grade="good">Bien<small>${nextLabel(c, 1)}</small></button>
+          <button class="g-easy" data-grade="easy">Fácil<small>${nextLabel(c, 2)}</small></button>
+        </div>`;
+    return `<div class="sheet plain">
+      <div class="sheet-head"><span class="verdict">¿La sabías?</span>${speakBtn}</div>
+      ${summaryHTML(c)}
+      ${detailsBtn(c)}
+      ${grades}
     </div>`;
   }
   // Deja la opción correcta y la elegida por encima del panel en pantallas pequeñas.
@@ -475,24 +496,13 @@
         ${done ? sheetHTML(c, options[picked].id === c.id) : ''}`;
     } else {
       const practice = item.practice && !item.relearn;
-      body = `<div class="flash fade-in">${kindPill(c)}${lessonPill(c)}
+      const done = phase === 'a';
+      body = `<div class="flash ${done ? 'compact' : 'fade-in'}">${kindPill(c)}${lessonPill(c)}
           <div class="hint">Piensa el significado${c.kind === 'k' || c.d.w ? ' y la lectura' : ''}</div>
           <div class="prompt ${f.cls}">${f.html}</div>
-          ${phase === 'a' ? speakBtn + answerHTML(c) : ''}
-          ${practiceNote()}
+          ${done ? '' : practiceNote()}
         </div>
-        ${phase === 'q'
-          ? `<div class="bottom-actions"><button class="btn" data-act="reveal">Mostrar respuesta</button></div>`
-          : practice
-            ? `<div class="grade two">
-                <button class="g-again" data-grade="wrong">Otra vez<small>no la sabía</small></button>
-                <button class="g-good" data-grade="good">La sabía<small>sin cambios</small></button>
-              </div>`
-            : `<div class="grade">
-                <button class="g-again" data-grade="wrong">Otra vez<small>no la sabía</small></button>
-                <button class="g-good" data-grade="good">Bien<small>${nextLabel(c, 1)}</small></button>
-                <button class="g-easy" data-grade="easy">Fácil<small>${nextLabel(c, 2)}</small></button>
-              </div>`}`;
+        ${done ? recallSheetHTML(c, practice) : `<div class="bottom-actions"><button class="btn" data-act="reveal">Mostrar respuesta</button></div>`}`;
     }
     $app.style.paddingBottom = '';
     $app.innerHTML = topBar() + body;
